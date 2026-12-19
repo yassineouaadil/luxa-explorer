@@ -2,21 +2,23 @@ name: Mirror to GitLab
 
 on:
   push:
-    branches: ["*"]
-    tags: ["*"]
+    branches: ["**"]
+    tags: ["**"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Push to GitLab
+      - name: Mirror repository to GitLab
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
-          git push --mirror https://oauth2:${GITLAB_TOKEN}@gitlab.com/yassineouaadil/luxa-explorer.git
+          git clone --bare "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" repo.git
+          cd repo.git
+          git push --force --prune "https://oauth2:${GITLAB_TOKEN}@gitlab.com/yassineouaadil/${REPO_NAME}.git" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"
